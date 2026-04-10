@@ -1,0 +1,555 @@
+{% extends 'base.html' %}
+{% block title %}Chat - ExamMagic AI{% endblock %}
+{% block page_title %}{% endblock %}
+
+{% block extra_css_inline %}
+/* Hide default sidebar and topbar for full notebook layout */
+.em-sidebar { display: none !important; }
+.em-main { margin-left: 0 !important; }
+.em-topbar { display: none !important; }
+.em-content { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+
+/* ---- NotebookLM 3-Panel Layout ---- */
+.nb-layout {
+    display: flex;
+    height: 100vh;
+    background: var(--em-body-bg);
+}
+
+/* ---- Top Bar (like NotebookLM) ---- */
+.nb-topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: 52px; background: var(--em-card-bg);
+    border-bottom: 1px solid var(--em-border);
+    display: flex; align-items: center; padding: 0 20px;
+}
+.nb-topbar .logo { font-weight: 700; color: var(--em-primary); font-size: 1rem; display: flex; align-items: center; gap: 6px; text-decoration: none; }
+.nb-topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+
+/* ---- Left Panel (Sources = Bots) ---- */
+.nb-left {
+    width: 280px; flex-shrink: 0;
+    background: var(--em-card-bg);
+    border-right: 1px solid var(--em-border);
+    display: flex; flex-direction: column;
+    margin-top: 52px;
+}
+.nb-left-header {
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--em-border);
+    font-weight: 600; font-size: 0.85rem; color: var(--em-text-secondary);
+    display: flex; align-items: center; justify-content: space-between;
+}
+.nb-left-body { flex: 1; overflow-y: auto; padding: 12px; }
+
+.nb-bot-card {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px;
+    cursor: pointer; transition: all 0.15s;
+    margin-bottom: 4px; text-decoration: none; color: var(--em-text);
+}
+.nb-bot-card:hover { background: rgba(37,99,235,0.1); }
+.nb-bot-card.active { background: rgba(37,99,235,0.15); border: 1.5px solid var(--em-primary); }
+.nb-bot-card.active-ziggy { background: rgba(245,158,11,0.12); border: 1.5px solid var(--ziggy); }
+.nb-bot-card.active-sage { background: rgba(16,185,129,0.12); border: 1.5px solid var(--sage); }
+
+.nb-bot-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #fff; font-size: 0.85rem; flex-shrink: 0;
+}
+.nb-bot-name { font-weight: 600; font-size: 0.88rem; }
+.nb-bot-title { font-size: 0.72rem; color: var(--em-text-secondary); }
+
+.nb-group-btn {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px;
+    cursor: pointer; transition: all 0.15s;
+    margin-bottom: 4px; border: 1.5px dashed var(--em-border);
+    background: linear-gradient(135deg, rgba(37,99,235,0.1), rgba(245,158,11,0.1), rgba(16,185,129,0.1));
+}
+.nb-group-btn:hover { border-color: var(--em-primary); }
+.nb-group-btn.active { border-style: solid; border-color: var(--em-primary); }
+
+.nb-section-label {
+    font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--em-text-secondary);
+    padding: 12px 4px 6px;
+}
+
+/* Chapter selector */
+.nb-chapter-item {
+    padding: 6px 12px; border-radius: 8px; font-size: 0.82rem;
+    cursor: pointer; color: var(--em-text-secondary); transition: all 0.15s;
+}
+.nb-chapter-item:hover { background: rgba(37,99,235,0.1); color: var(--em-text); }
+.nb-chapter-item.active { background: rgba(37,99,235,0.15); color: #60a5fa; font-weight: 600; }
+
+/* ---- Center Panel (Chat) ---- */
+.nb-center {
+    flex: 1; display: flex; flex-direction: column;
+    margin-top: 52px; background: var(--em-body-bg);
+}
+.nb-chat-header {
+    padding: 12px 24px; border-bottom: 1px solid var(--em-border);
+    display: flex; align-items: center; gap: 10px;
+}
+.nb-chat-messages {
+    flex: 1; overflow-y: auto; padding: 24px;
+    scroll-behavior: smooth;
+}
+.nb-chat-input-area {
+    padding: 16px 24px; border-top: 1px solid var(--em-border);
+    background: var(--em-card-bg);
+}
+.nb-chat-input {
+    display: flex; gap: 10px; align-items: flex-end;
+    background: var(--em-body-bg); border: 1.5px solid var(--em-border);
+    border-radius: 24px; padding: 8px 8px 8px 20px;
+    transition: border-color 0.15s;
+}
+.nb-chat-input:focus-within { border-color: var(--em-primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+.nb-chat-input textarea {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-size: 0.9rem; resize: none; max-height: 120px; line-height: 1.5;
+    color: var(--em-text); font-family: inherit;
+}
+.nb-chat-input button {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--em-primary); color: #fff; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; transition: background 0.15s;
+}
+.nb-chat-input button:hover { background: var(--em-primary-hover); }
+
+/* Messages */
+.nb-msg { display: flex; gap: 12px; margin-bottom: 20px; animation: nbFadeIn 0.3s ease; }
+.nb-msg-user { flex-direction: row-reverse; }
+@keyframes nbFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.nb-msg-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #fff; font-size: 0.75rem; flex-shrink: 0;
+}
+.nb-msg-bubble { max-width: 75%; }
+.nb-msg-bubble .name { font-size: 0.75rem; font-weight: 600; margin-bottom: 4px; }
+.nb-msg-bubble .text {
+    padding: 12px 16px; border-radius: 16px;
+    font-size: 0.88rem; line-height: 1.7;
+}
+.nb-msg-user .text { background: var(--em-primary); color: #fff; border-bottom-right-radius: 4px; }
+.nb-msg-bot .text { background: var(--em-card-bg); color: var(--em-text); border-bottom-left-radius: 4px; border: 1px solid var(--em-border); }
+.nb-msg-bot .text strong { color: #60a5fa; }
+.nb-msg-bot .text code { background: #334155; color: #fbbf24; padding: 2px 6px; border-radius: 4px; font-size: 0.82rem; }
+
+/* Welcome screen (center) */
+.nb-welcome {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex: 1; text-align: center; padding: 40px;
+}
+.nb-welcome-icon {
+    width: 80px; height: 80px; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; margin-bottom: 16px;
+}
+
+/* Typing indicator */
+.nb-typing { display: flex; gap: 4px; padding: 12px 16px; }
+.nb-typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--em-text-secondary); animation: nbTyping 1.4s infinite; }
+.nb-typing span:nth-child(2) { animation-delay: 0.2s; }
+.nb-typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes nbTyping { 0%,100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+/* ---- Right Panel (Studio) ---- */
+.nb-right {
+    width: 280px; flex-shrink: 0;
+    background: var(--em-card-bg);
+    border-left: 1px solid var(--em-border);
+    margin-top: 52px;
+    display: flex; flex-direction: column;
+}
+.nb-right-header {
+    padding: 16px; border-bottom: 1px solid var(--em-border);
+    font-weight: 600; font-size: 0.85rem; color: var(--em-text-secondary);
+}
+.nb-right-body { flex: 1; overflow-y: auto; padding: 12px; }
+
+.nb-tool-btn {
+    display: inline-block; padding: 6px 14px;
+    background: #334155; border-radius: 20px;
+    font-size: 0.78rem; font-weight: 500; color: var(--em-text);
+    cursor: pointer; transition: all 0.15s; margin: 3px; border: none;
+}
+.nb-tool-btn:hover { background: var(--em-primary-light); color: var(--em-primary); }
+.nb-tool-btn.active { background: var(--em-primary); color: #fff; }
+
+.nb-studio-output {
+    margin-top: 16px; padding: 12px;
+    background: var(--em-body-bg); border: 1px solid var(--em-border);
+    border-radius: 10px; font-size: 0.82rem;
+    color: var(--em-text-secondary); min-height: 100px;
+}
+
+/* Mobile */
+@media (max-width: 991px) {
+    .nb-left { display: none; }
+    .nb-right { display: none; }
+    .nb-topbar .mob-toggle { display: block !important; }
+}
+{% endblock %}
+
+{% block content_public %}{% endblock %}
+
+{% block content %}
+<!-- Top Bar -->
+<div class="nb-topbar">
+    <a href="/" class="logo"><i class="bi bi-stars"></i> ExamMagic AI</a>
+    <div class="nb-topbar-right">
+        <span class="badge-xp"><i class="bi bi-star-fill"></i> {{ current_user.xp }} XP</span>
+        <span class="level-badge">{{ current_user.level_name }}</span>
+        {% if current_user.streak_days > 0 %}
+        <span class="badge-streak"><i class="bi bi-fire"></i> {{ current_user.streak_days }}d</span>
+        {% endif %}
+        <a href="/settings" style="color:var(--em-text-secondary)"><i class="bi bi-gear"></i></a>
+        <a href="/logout" style="color:#ef4444"><i class="bi bi-box-arrow-right"></i></a>
+    </div>
+</div>
+
+<div class="nb-layout">
+    <!-- LEFT PANEL: Bots + Chapters -->
+    <div class="nb-left">
+        <div class="nb-left-header">
+            <span>Wizards</span>
+            <a href="/chat" style="color:var(--em-primary);font-size:0.8rem;text-decoration:none"><i class="bi bi-plus-lg"></i> New</a>
+        </div>
+        <div class="nb-left-body">
+            <!-- 3 Bot Cards -->
+            {% for key, b in all_bots.items() %}
+            <div class="nb-bot-card {% if key == bot_name %}active{% if key == 'ziggy' %}-ziggy{% elif key == 'sage' %}-sage{% endif %}{% endif %}"
+                 onclick="switchBot('{{ key }}')">
+                <div class="nb-bot-avatar" style="background:{{ b.color }}">{{ b.name[0] }}</div>
+                <div>
+                    <div class="nb-bot-name">{{ b.name }}</div>
+                    <div class="nb-bot-title">{{ b.title }}</div>
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Group Discussion -->
+            <div class="nb-group-btn {% if group_mode %}active{% endif %}" onclick="toggleGroup()">
+                <div style="display:flex;gap:-4px">
+                    <div style="width:24px;height:24px;border-radius:50%;background:var(--maxwell);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.6rem;font-weight:700;z-index:3">M</div>
+                    <div style="width:24px;height:24px;border-radius:50%;background:var(--ziggy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.6rem;font-weight:700;margin-left:-8px;z-index:2">Z</div>
+                    <div style="width:24px;height:24px;border-radius:50%;background:var(--sage);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.6rem;font-weight:700;margin-left:-8px;z-index:1">S</div>
+                </div>
+                <div>
+                    <div style="font-weight:600;font-size:0.85rem">Group Discussion</div>
+                    <div style="font-size:0.7rem;color:var(--em-text-secondary)">All 3 wizards respond</div>
+                </div>
+            </div>
+
+            <!-- Chapters -->
+            <div class="nb-section-label">Physics Chapters</div>
+            <div class="nb-chapter-item active" onclick="setChapter('')" data-ch="">All Topics</div>
+            <div class="nb-chapter-item" onclick="setChapter('Light - Reflection and Refraction')" data-ch="Light - Reflection and Refraction">Light & Refraction</div>
+            <div class="nb-chapter-item" onclick="setChapter('Electricity')" data-ch="Electricity">Electricity</div>
+            <div class="nb-chapter-item" onclick="setChapter('Magnetic Effects of Electric Current')" data-ch="Magnetic Effects of Electric Current">Magnetic Effects</div>
+            <div class="nb-chapter-item" onclick="setChapter('Sources of Energy')" data-ch="Sources of Energy">Sources of Energy</div>
+            <div class="nb-chapter-item" onclick="setChapter('Human Eye and Colourful World')" data-ch="Human Eye and Colourful World">Human Eye</div>
+
+            <!-- Navigation -->
+            <div class="nb-section-label">Navigate</div>
+            <a href="/" class="nb-chapter-item" style="text-decoration:none;display:block"><i class="bi bi-house"></i> Dashboard</a>
+            <a href="/exam" class="nb-chapter-item" style="text-decoration:none;display:block"><i class="bi bi-pencil-square"></i> Take Exam</a>
+            <a href="/leaderboard" class="nb-chapter-item" style="text-decoration:none;display:block"><i class="bi bi-trophy"></i> Leaderboard</a>
+        </div>
+    </div>
+
+    <!-- CENTER PANEL: Chat -->
+    <div class="nb-center">
+        <!-- Chat Header -->
+        <div class="nb-chat-header">
+            <div class="nb-bot-avatar" style="background:{{ bot.color }};width:28px;height:28px;font-size:0.7rem" id="chatBotAvatar">{{ bot.name[0] }}</div>
+            <div>
+                <span style="font-weight:600;font-size:0.9rem" id="chatBotName">{{ bot.name }}</span>
+                <span style="font-size:0.75rem;color:var(--em-text-secondary)" id="chatBotTitle"> — {{ bot.title }}</span>
+            </div>
+            <div style="margin-left:auto;font-size:0.75rem;color:var(--em-text-secondary)" id="chapterLabel">Physics</div>
+        </div>
+
+        <!-- Chat Messages -->
+        <div class="nb-chat-messages" id="chatMessages">
+            {% if not history %}
+            <!-- Welcome Screen -->
+            <div class="nb-welcome" id="welcomeScreen">
+                <div class="nb-welcome-icon" style="background:{{ bot.color }}20;color:{{ bot.color }}">
+                    <i class="bi bi-{{ bot.icon }}"></i>
+                </div>
+                <h4 style="font-weight:700;margin-bottom:8px">{{ bot.name }}</h4>
+                <p style="color:var(--em-text-secondary);font-size:0.9rem;max-width:400px">
+                    {% if bot_name == 'maxwell' %}Ask me anything about Physics. I'll explain step by step with formulas and derivations.
+                    {% elif bot_name == 'ziggy' %}Yo! Ask me any Physics question and I'll make it fun and easy to understand!
+                    {% else %}Share your curiosity. I'll weave stories and wisdom into every concept.{% endif %}
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px">
+                    <button class="nb-tool-btn" onclick="quickAsk('What is Ohm\\'s law?')">What is Ohm's law?</button>
+                    <button class="nb-tool-btn" onclick="quickAsk('Explain concave mirror')">Concave mirror</button>
+                    <button class="nb-tool-btn" onclick="quickAsk('Why is sky blue?')">Why is sky blue?</button>
+                    <button class="nb-tool-btn" onclick="quickAsk('Total internal reflection')">Total internal reflection</button>
+                </div>
+            </div>
+            {% else %}
+            {% for msg in history %}
+            <div class="nb-msg nb-msg-{{ msg.role }}">
+                {% if msg.role == 'bot' %}
+                <div class="nb-msg-avatar" style="background:{{ bot.color }}">{{ bot.name[0] }}</div>
+                {% else %}
+                <div class="nb-msg-avatar" style="background:var(--em-primary)">{{ current_user.name[0] }}</div>
+                {% endif %}
+                <div class="nb-msg-bubble">
+                    {% if msg.role == 'bot' %}<div class="name" style="color:{{ bot.color }}">{{ bot.name }}</div>{% endif %}
+                    <div class="text">{{ msg.message }}</div>
+                </div>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+
+        <!-- Input -->
+        <div class="nb-chat-input-area">
+            <div class="nb-chat-input">
+                <textarea id="chatInput" rows="1" placeholder="Ask {{ bot.name }} anything..."
+                          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"
+                          oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+                <button onclick="sendMsg()" id="sendBtn"><i class="bi bi-arrow-up"></i></button>
+            </div>
+            <div style="text-align:center;margin-top:6px;font-size:0.7rem;color:var(--em-text-secondary)">
+                Physics 10th Standard • Powered by ExamMagic AI
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT PANEL: Studio Tools -->
+    <div class="nb-right">
+        <div class="nb-right-header">
+            <i class="bi bi-tools"></i> Studio
+        </div>
+        <div class="nb-right-body">
+            <p style="font-size:0.75rem;color:var(--em-text-secondary);margin-bottom:12px">Create study materials:</p>
+
+            <button class="nb-tool-btn" onclick="studioAction('quiz')"><i class="bi bi-patch-question"></i> Quick Quiz</button>
+            <button class="nb-tool-btn" onclick="studioAction('exam')"><i class="bi bi-pencil-square"></i> Take Exam</button>
+            <button class="nb-tool-btn" onclick="studioAction('flashcard')"><i class="bi bi-card-text"></i> Flashcards</button>
+            <button class="nb-tool-btn" onclick="studioAction('summary')"><i class="bi bi-journal-text"></i> Study Guide</button>
+            <button class="nb-tool-btn" onclick="studioAction('mindmap')"><i class="bi bi-diagram-3"></i> Mind Map</button>
+            <button class="nb-tool-btn" onclick="studioAction('formula')"><i class="bi bi-calculator"></i> Formula Sheet</button>
+
+            <div class="nb-studio-output" id="studioOutput">
+                <div style="text-align:center;padding:20px">
+                    <i class="bi bi-lightbulb" style="font-size:1.5rem;color:var(--em-border)"></i>
+                    <p style="margin-top:8px">Studio output will appear here.</p>
+                    <p style="font-size:0.72rem">Click a tool above or ask the bot to generate study materials.</p>
+                </div>
+            </div>
+
+            <div style="margin-top:16px">
+                <button class="nb-tool-btn" style="width:100%;background:var(--em-primary);color:#fff" onclick="location.href='/certificates'">
+                    <i class="bi bi-award"></i> My Certificates
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+window.MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+    startup: { typeset: false }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<script>
+let botName = '{{ bot_name }}';
+let groupMode = {{ 'true' if request.args.get('mode') == 'group' else 'false' }};
+let currentChapter = '';
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+
+const botColors = { maxwell: '#2563eb', ziggy: '#f59e0b', sage: '#10b981' };
+const botNames = { maxwell: 'Maxwell', ziggy: 'Ziggy', sage: 'Sage' };
+
+function switchBot(key) {
+    window.location.href = '/chat/' + key;
+}
+
+function toggleGroup() {
+    groupMode = !groupMode;
+    document.querySelector('.nb-group-btn').classList.toggle('active', groupMode);
+    if (groupMode) {
+        document.getElementById('chatBotName').textContent = 'Group Discussion';
+        document.getElementById('chatBotTitle').textContent = ' — All 3 wizards';
+    } else {
+        document.getElementById('chatBotName').textContent = botNames[botName] || 'Maxwell';
+    }
+}
+
+function setChapter(ch) {
+    currentChapter = ch;
+    document.querySelectorAll('.nb-chapter-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.ch === ch);
+    });
+    document.getElementById('chapterLabel').textContent = ch || 'Physics';
+}
+
+function quickAsk(text) {
+    chatInput.value = text;
+    sendMsg();
+}
+
+function addUserMsg(text) {
+    const welcome = document.getElementById('welcomeScreen');
+    if (welcome) welcome.remove();
+
+    const d = document.createElement('div');
+    d.className = 'nb-msg nb-msg-user';
+    d.innerHTML = `<div class="nb-msg-avatar" style="background:var(--em-primary)">{{ current_user.name[0] }}</div>
+        <div class="nb-msg-bubble"><div class="text">${escHtml(text)}</div></div>`;
+    chatMessages.appendChild(d);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function addBotMsg(bot, name, color, text) {
+    const d = document.createElement('div');
+    d.className = 'nb-msg nb-msg-bot';
+
+    // Protect LaTeX from marked.js: temporarily replace $...$ and $$...$$
+    let preserved = [];
+    let safe = text.replace(/\$\$([\s\S]*?)\$\$/g, (m) => { preserved.push(m); return `%%MATH${preserved.length-1}%%`; });
+    safe = safe.replace(/\$([^\$\n]+?)\$/g, (m) => { preserved.push(m); return `%%MATH${preserved.length-1}%%`; });
+    safe = safe.replace(/\\\(([\s\S]*?)\\\)/g, (m) => { preserved.push(m); return `%%MATH${preserved.length-1}%%`; });
+    safe = safe.replace(/\\\[([\s\S]*?)\\\]/g, (m) => { preserved.push(m); return `%%MATH${preserved.length-1}%%`; });
+
+    let html = marked.parse(safe);
+
+    // Restore LaTeX
+    html = html.replace(/%%MATH(\d+)%%/g, (_, i) => preserved[parseInt(i)]);
+
+    d.innerHTML = `<div class="nb-msg-avatar" style="background:${color}">${name[0]}</div>
+        <div class="nb-msg-bubble"><div class="name" style="color:${color}">${name}</div><div class="text">${html}</div></div>`;
+    chatMessages.appendChild(d);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    // Render LaTeX formulas
+    function tryRender(attempts) {
+        if (window.MathJax && window.MathJax.typesetPromise) {
+            MathJax.typesetPromise([d]).catch(() => {});
+        } else if (attempts > 0) {
+            setTimeout(() => tryRender(attempts - 1), 500);
+        }
+    }
+    tryRender(10);
+}
+
+function showTyping(name, color) {
+    const d = document.createElement('div');
+    d.className = 'nb-msg nb-msg-bot';
+    d.id = 'typing';
+    d.innerHTML = `<div class="nb-msg-avatar" style="background:${color}">${name[0]}</div>
+        <div class="nb-msg-bubble"><div class="name" style="color:${color}">${name}</div><div class="nb-typing"><span></span><span></span><span></span></div></div>`;
+    chatMessages.appendChild(d);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function removeTyping() {
+    const el = document.getElementById('typing');
+    if (el) el.remove();
+}
+
+async function sendMsg() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+    chatInput.value = '';
+    chatInput.style.height = 'auto';
+    addUserMsg(text);
+
+    if (groupMode) {
+        showTyping('Team', '#64748b');
+        try {
+            const res = await fetch('/api/group-chat', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ message: text, subject: 'Physics', chapter: currentChapter })
+            });
+            const data = await res.json();
+            removeTyping();
+            if (data.responses) {
+                for (const r of data.responses) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    addBotMsg(r.bot, botNames[r.bot] || r.bot, botColors[r.bot] || '#64748b', r.reply);
+                }
+            }
+        } catch(e) { removeTyping(); addBotMsg(botName, 'Error', '#ef4444', 'Connection error.'); }
+    } else {
+        showTyping(botNames[botName] || 'Bot', botColors[botName] || '#2563eb');
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ bot: botName, message: text, subject: 'Physics', chapter: currentChapter })
+            });
+            const data = await res.json();
+            removeTyping();
+            addBotMsg(botName, botNames[botName] || 'Bot', botColors[botName] || '#2563eb', data.reply || 'Error');
+            // Show diagram if generated
+            console.log('Diagram:', data.diagram);
+            if (data.diagram) {
+                setTimeout(() => {
+                    const imgDiv = document.createElement('div');
+                    imgDiv.className = 'nb-msg nb-msg-bot';
+                    imgDiv.style.animationDelay = '0.3s';
+                    const isGif = data.diagram.endsWith('.gif');
+                    imgDiv.innerHTML = `
+                        <div class="nb-msg-avatar" style="background:${botColors[botName] || '#2563eb'}">${(botNames[botName] || 'B')[0]}</div>
+                        <div class="nb-msg-bubble">
+                            <div class="name" style="color:${botColors[botName]}">${isGif ? 'Animation' : 'Diagram'}</div>
+                            <div class="text" style="padding:8px;background:#fff">
+                                <img src="/static/diagrams/${data.diagram}"
+                                     style="max-width:100%;border-radius:8px;border:1px solid var(--em-border)"
+                                     onerror="this.parentElement.innerHTML='<em>Diagram failed to load</em>'"
+                                     onload="console.log('Diagram loaded!')">
+                            </div>
+                        </div>`;
+                    chatMessages.appendChild(imgDiv);
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }, 500);
+            }
+        } catch(e) { removeTyping(); addBotMsg(botName, 'Error', '#ef4444', 'Connection error.'); }
+    }
+}
+
+function studioAction(type) {
+    const output = document.getElementById('studioOutput');
+    if (type === 'exam') { location.href = '/exam'; return; }
+
+    const prompts = {
+        quiz: 'Give me a quick 5-question quiz on ' + (currentChapter || 'Physics'),
+        flashcard: 'Create flashcards for key concepts in ' + (currentChapter || 'Physics'),
+        summary: 'Give me a study guide summary for ' + (currentChapter || 'Physics'),
+        mindmap: 'Create a mind map outline for ' + (currentChapter || 'Physics'),
+        formula: 'List all important formulas for ' + (currentChapter || 'Physics'),
+    };
+
+    if (prompts[type]) {
+        chatInput.value = prompts[type];
+        sendMsg();
+        output.innerHTML = '<div style="text-align:center;padding:12px;color:var(--em-text-secondary)"><i class="bi bi-arrow-left"></i> Check the chat for your ' + type + '!</div>';
+    }
+}
+
+function escHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+// Auto-scroll on load if history exists
+chatMessages.scrollTop = chatMessages.scrollHeight;
+setTimeout(() => { chatInput.focus({ preventScroll: true }); }, 300);
+</script>
+{% endblock %}

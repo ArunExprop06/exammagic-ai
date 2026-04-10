@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block title %}ExamMagic AI{% endblock %}
+{% block page_title %}Home{% endblock %}
+{% block content %}
+
+<!-- Hero -->
+<div class="text-center mb-5 animate-in" style="padding:40px 20px 20px">
+    <h2 class="fw-bold" style="color:var(--em-text);font-size:1.8rem">
+        Hi {{ current_user.name.split()[0] }}! What would you like to learn today?
+    </h2>
+    <p style="color:var(--em-text-secondary);font-size:1rem;max-width:500px;margin:8px auto 0">
+        Choose a wizard or start a group discussion. Physics 10th Standard.
+    </p>
+</div>
+
+<!-- 3 Bot Cards - Main CTA -->
+<div class="row g-4 mb-4 justify-content-center" style="max-width:900px;margin:0 auto">
+    {% set bots = [
+        ('maxwell', 'Maxwell', 'The Professor', 'Step-by-step, formulas first, structured learning', '#2563eb', 'M'),
+        ('ziggy', 'Ziggy', 'The Fun Friend', 'Real-life examples, jokes, makes physics fun!', '#f59e0b', 'Z'),
+        ('sage', 'Sage', 'The Wise Storyteller', 'Stories behind every concept, deep understanding', '#10b981', 'S')
+    ] %}
+    {% for key, name, title, desc, color, initial in bots %}
+    <div class="col-md-4">
+        <a href="/chat/{{ key }}" class="text-decoration-none">
+            <div class="em-card p-4 text-center animate-in" style="animation-delay:{{ loop.index * 0.08 }}s;border-top:3px solid {{ color }}">
+                <div style="width:64px;height:64px;border-radius:50%;background:{{ color }};color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;margin:0 auto 16px">
+                    {{ initial }}
+                </div>
+                <h5 class="fw-bold mb-1" style="color:var(--em-text)">{{ name }}</h5>
+                <div style="color:{{ color }};font-size:0.82rem;font-weight:600;margin-bottom:8px">{{ title }}</div>
+                <p class="mb-3" style="color:var(--em-text-secondary);font-size:0.85rem;line-height:1.5">{{ desc }}</p>
+                <span class="btn btn-sm" style="background:{{ color }}12;color:{{ color }};font-weight:600;border-radius:20px;padding:6px 20px">
+                    Start Chat <i class="bi bi-arrow-right"></i>
+                </span>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Group Discussion -->
+<div style="max-width:900px;margin:0 auto 32px">
+    <a href="/chat?mode=group" class="text-decoration-none">
+        <div class="em-card p-4 animate-in" style="background:linear-gradient(135deg,rgba(37,99,235,0.15) 0%,rgba(245,158,11,0.12) 50%,rgba(16,185,129,0.12) 100%);border:1px solid var(--em-border);">
+            <div class="d-flex align-items-center gap-4">
+                <div class="d-flex" style="gap:-8px">
+                    <div style="width:44px;height:44px;border-radius:50%;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;border:3px solid var(--em-body-bg);z-index:3">M</div>
+                    <div style="width:44px;height:44px;border-radius:50%;background:#f59e0b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;border:3px solid var(--em-body-bg);margin-left:-12px;z-index:2">Z</div>
+                    <div style="width:44px;height:44px;border-radius:50%;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;border:3px solid var(--em-body-bg);margin-left:-12px;z-index:1">S</div>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="fw-bold mb-0">Group Discussion</h5>
+                    <small style="color:var(--em-text-secondary)">Ask once, hear <span style="color:#2563eb;">Maxwell</span>, <span style="color:#f59e0b;">Ziggy</span> & <span style="color:#10b981;">Sage</span> — 3 different perspectives</small>
+                </div>
+                <i class="bi bi-arrow-right" style="font-size:1.3rem;color:var(--em-primary)"></i>
+            </div>
+        </div>
+    </a>
+</div>
+
+<!-- Stats + Invite Row -->
+<div class="row g-4" style="max-width:900px;margin:0 auto 32px">
+    <!-- Quick Stats -->
+    <div class="col-md-7">
+        <div class="em-card p-4 h-100">
+            <h6 class="fw-bold mb-3" style="color:var(--em-text-secondary);font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em">Your Progress</h6>
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div style="width:48px;height:48px;border-radius:50%;background:var(--em-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.1rem">
+                    {{ current_user.name[0] }}
+                </div>
+                <div>
+                    <div class="fw-bold" style="font-size:1.1rem">{{ current_user.name }}</div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <span class="badge-xp"><i class="bi bi-star-fill"></i> {{ current_user.xp }} XP</span>
+                        <span class="level-badge">{{ current_user.level_name }}</span>
+                        {% if current_user.streak_days > 0 %}
+                        <span class="badge-streak"><i class="bi bi-fire"></i> {{ current_user.streak_days }}d</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="progress progress-xp mb-2">
+                {% set xp_pct = ((current_user.xp / current_user.xp_for_next_level) * 100) if current_user.xp_for_next_level > 0 else 100 %}
+                <div class="progress-bar" style="width:{{ xp_pct|round }}%"></div>
+            </div>
+            <small style="color:var(--em-text-secondary)">{{ current_user.xp_for_next_level - current_user.xp }} XP to next level</small>
+            <div class="row mt-3 text-center g-2">
+                <div class="col-4">
+                    <div class="fw-bold" style="font-size:1.2rem;color:var(--em-primary)">{{ current_user.total_questions or 0 }}</div>
+                    <small style="color:var(--em-text-secondary)">Questions</small>
+                </div>
+                <div class="col-4">
+                    <div class="fw-bold" style="font-size:1.2rem;color:var(--ziggy)">{{ current_user.total_exams or 0 }}</div>
+                    <small style="color:var(--em-text-secondary)">Exams</small>
+                </div>
+                <div class="col-4">
+                    <div class="fw-bold" style="font-size:1.2rem;color:var(--sage)">{{ current_user.accuracy }}%</div>
+                    <small style="color:var(--em-text-secondary)">Accuracy</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invite Friends -->
+    <div class="col-md-5">
+        <div class="em-card p-4 h-100">
+            <h6 class="fw-bold mb-2" style="color:var(--em-text-secondary);font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em">Invite Friends</h6>
+            <p style="color:var(--em-text-secondary);font-size:0.85rem">Share your code. Both get 50 XP!</p>
+            <div class="input-group mb-3">
+                <input type="text" class="form-control fw-bold text-center" value="{{ current_user.invite_code }}" id="inviteCode" readonly style="letter-spacing:3px;font-size:1.1rem">
+                <button class="btn btn-em-primary" onclick="navigator.clipboard.writeText(document.getElementById('inviteCode').value);this.innerHTML='<i class=\'bi bi-check2\'></i>'">
+                    <i class="bi bi-clipboard"></i>
+                </button>
+            </div>
+            <div class="text-center">
+                <span style="color:var(--em-text-secondary);font-size:0.85rem"><i class="bi bi-people-fill"></i> {{ invited_count }} friends joined</span>
+            </div>
+            {% if leaderboard %}
+            <hr style="border-color:var(--em-border)">
+            <h6 class="fw-bold mb-2" style="font-size:0.8rem;color:var(--em-text-secondary);text-transform:uppercase">Leaderboard</h6>
+            {% for u in leaderboard[:3] %}
+            <div class="d-flex align-items-center gap-2 mb-1">
+                {% if loop.index == 1 %}<span class="leaderboard-rank rank-1" style="width:24px;height:24px;font-size:0.7rem">1</span>
+                {% elif loop.index == 2 %}<span class="leaderboard-rank rank-2" style="width:24px;height:24px;font-size:0.7rem">2</span>
+                {% else %}<span class="leaderboard-rank rank-3" style="width:24px;height:24px;font-size:0.7rem">3</span>{% endif %}
+                <span class="flex-grow-1" style="font-size:0.85rem;font-weight:500{% if u.id == current_user.id %};color:var(--em-primary){% endif %}">{{ u.name }}</span>
+                <span style="font-size:0.78rem;color:var(--em-text-secondary)">{{ u.xp }} XP</span>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="text-center" style="max-width:900px;margin:0 auto">
+    <a href="/exam" class="btn btn-em-outline me-2 mb-2"><i class="bi bi-pencil-square"></i> Take Exam</a>
+    <a href="/groups" class="btn btn-em-outline me-2 mb-2"><i class="bi bi-people"></i> Study Groups</a>
+    <a href="/certificates" class="btn btn-em-outline mb-2"><i class="bi bi-award"></i> Certificates</a>
+</div>
+
+{% endblock %}

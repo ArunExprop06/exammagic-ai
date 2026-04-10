@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}Exams - ExamMagic AI{% endblock %}
+{% block page_title %}Start an Exam{% endblock %}
+{% block extra_css_inline %}
+    .subject-pick {
+        cursor: pointer; transition: all 0.2s; border: 2px solid var(--em-border);
+        border-radius: 12px; padding: 16px; text-align: center; background: var(--em-card-bg);
+    }
+    .subject-pick:hover { border-color: var(--em-primary); box-shadow: 0 2px 8px rgba(37,99,235,0.1); }
+    .subject-pick.selected { border-color: var(--em-primary); background: var(--em-primary-light); }
+    .diff-badge {
+        cursor: pointer; padding: 10px 22px; border-radius: 50px;
+        border: 2px solid var(--em-border); transition: 0.2s;
+        display: inline-flex; align-items: center; gap: 6px;
+        font-weight: 600; font-size: 0.88rem; background: var(--em-card-bg);
+    }
+    .diff-badge:hover { border-color: var(--em-primary); }
+    .diff-badge.selected { border-color: var(--em-primary); background: var(--em-primary-light); color: var(--em-primary); }
+    .diff-easy { color: #10b981; } .diff-easy.selected { background: rgba(16,185,129,0.15); border-color: #10b981; color: #10b981; }
+    .diff-standard { color: #2563eb; }
+    .diff-advanced { color: #f59e0b; } .diff-advanced.selected { background: rgba(245,158,11,0.15); border-color: #f59e0b; color: #f59e0b; }
+    .diff-jee { color: #ef4444; } .diff-jee.selected { background: rgba(239,68,68,0.15); border-color: #ef4444; color: #ef4444; }
+    .qty-btn {
+        width: 56px; height: 56px; border-radius: 14px;
+        border: 2px solid var(--em-border); background: var(--em-card-bg);
+        color: var(--em-text); font-weight: 700; font-size: 1.1rem;
+        cursor: pointer; transition: 0.2s; display: inline-flex;
+        align-items: center; justify-content: center;
+    }
+    .qty-btn:hover { border-color: var(--em-primary); }
+    .qty-btn.selected { border-color: var(--em-primary); background: var(--em-primary); color: #fff; }
+    .chapter-list { max-height: 300px; overflow-y: auto; }
+    .step-label { color: var(--em-text-secondary); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+{% endblock %}
+{% block content %}
+<div class="animate-in">
+    <h3 class="fw-bold mb-1" style="color:var(--em-text)"><i class="bi bi-pencil-square" style="color:var(--em-primary)"></i> Start an Exam</h3>
+    <p style="color:var(--em-text-secondary)" class="mb-4">Choose your subject, chapter, and difficulty</p>
+
+    <form method="POST" action="/exam/start" id="examForm">
+        <!-- Step 1: Subject -->
+        <div class="step-label">1. Pick a Subject</div>
+        <div class="row g-3 mb-4" id="subjectGrid">
+            {% set subject_icons = {'Physics': 'bi-lightning-charge', 'Chemistry': 'bi-droplet-half', 'Mathematics': 'bi-calculator', 'Biology': 'bi-flower1'} %}
+            {% set subject_colors = {'Physics': '#2563eb', 'Chemistry': '#f59e0b', 'Mathematics': '#8b5cf6', 'Biology': '#10b981'} %}
+            {% for s in subjects %}
+            <div class="col-md-3 col-6">
+                <div class="subject-pick" data-id="{{ s.id }}" onclick="selectSubject(this, {{ s.id }})">
+                    <div class="subject-icon mx-auto mb-2" style="background:{{ subject_colors.get(s.name, '#2563eb') }}15;color:{{ subject_colors.get(s.name, '#2563eb') }}">
+                        <i class="bi {{ subject_icons.get(s.name, 'bi-book-half') }}"></i>
+                    </div>
+                    <h6 class="mb-0 fw-bold">{{ s.name }}</h6>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <input type="hidden" name="subject_id" id="subjectId">
+
+        <!-- Step 2: Chapter -->
+        <div id="chapterSection" style="display:none">
+            <div class="step-label">2. Choose Chapter</div>
+            <div class="em-card p-3 mb-4">
+                <div class="chapter-list row g-2" id="chapterGrid"></div>
+            </div>
+        </div>
+        <input type="hidden" name="chapter_id" id="chapterId">
+
+        <!-- Step 3: Difficulty -->
+        <div class="step-label">3. Difficulty</div>
+        <div class="d-flex flex-wrap gap-3 mb-4">
+            <div class="diff-badge diff-easy" onclick="selectDiff(this,'easy')"><i class="bi bi-emoji-smile"></i> Easy</div>
+            <div class="diff-badge diff-standard selected" onclick="selectDiff(this,'standard')"><i class="bi bi-bullseye"></i> Standard</div>
+            <div class="diff-badge diff-advanced" onclick="selectDiff(this,'advanced')"><i class="bi bi-fire"></i> Advanced</div>
+            <div class="diff-badge diff-jee" onclick="selectDiff(this,'jee')"><i class="bi bi-trophy"></i> JEE Level</div>
+        </div>
+        <input type="hidden" name="difficulty" id="difficulty" value="standard">
+
+        <!-- Step 4: Questions -->
+        <div class="step-label">4. Number of Questions</div>
+        <div class="d-flex gap-3 mb-4">
+            <div class="qty-btn" onclick="selectQty(this,5)">5</div>
+            <div class="qty-btn selected" onclick="selectQty(this,10)">10</div>
+            <div class="qty-btn" onclick="selectQty(this,15)">15</div>
+            <div class="qty-btn" onclick="selectQty(this,20)">20</div>
+        </div>
+        <input type="hidden" name="num_questions" id="numQuestions" value="10">
+
+        <button type="submit" class="btn btn-em-primary btn-lg px-5" id="startBtn" disabled>
+            <i class="bi bi-rocket-takeoff"></i> Start Exam
+        </button>
+    </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function selectSubject(el, id) {
+    document.querySelectorAll('.subject-pick').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('subjectId').value = id;
+    document.getElementById('startBtn').disabled = false;
+    fetch('/api/chapters/' + id).then(r => r.json()).then(data => {
+        const grid = document.getElementById('chapterGrid');
+        grid.innerHTML = '<div class="col-md-4 col-6"><div class="subject-pick selected" onclick="selectChapter(this,\'\')">All Chapters</div></div>';
+        data.forEach(ch => {
+            grid.innerHTML += `<div class="col-md-4 col-6"><div class="subject-pick" onclick="selectChapter(this,'${ch.id}')">${ch.name}</div></div>`;
+        });
+        document.getElementById('chapterSection').style.display = 'block';
+        document.getElementById('chapterId').value = '';
+    });
+}
+function selectChapter(el, id) {
+    el.closest('.chapter-list').querySelectorAll('.subject-pick').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('chapterId').value = id;
+}
+function selectDiff(el, val) {
+    document.querySelectorAll('.diff-badge').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('difficulty').value = val;
+}
+function selectQty(el, val) {
+    document.querySelectorAll('.qty-btn').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('numQuestions').value = val;
+}
+</script>
+{% endblock %}

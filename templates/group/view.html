@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}{{ group.name }} - ExamMagic AI{% endblock %}
+{% block page_title %}{{ group.name }}{% endblock %}
+{% block content %}
+<div class="animate-in">
+    <a href="/groups" class="btn btn-em-outline btn-sm mb-3"><i class="bi bi-arrow-left"></i> Back to Groups</a>
+
+    <div class="em-card em-card-static p-4 mb-4" style="border-left:4px solid var(--em-primary)">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div>
+                <h3 class="fw-bold mb-1"><i class="bi bi-people-fill" style="color:var(--em-primary)"></i> {{ group.name }}</h3>
+                <p style="color:var(--em-text-secondary)" class="mb-2">{{ group.subject.name if group.subject else 'General' }} | {{ members|length }} members</p>
+            </div>
+            <div>
+                <div class="input-group">
+                    <span class="input-group-text" style="background:var(--em-card-bg)"><i class="bi bi-key" style="color:var(--em-primary)"></i></span>
+                    <input type="text" class="form-control fw-bold" value="{{ group.code }}" id="groupCode" readonly style="letter-spacing:2px">
+                    <button class="btn btn-em-primary" onclick="navigator.clipboard.writeText(document.getElementById('groupCode').value);this.innerHTML='<i class=\'bi bi-check\'></i> Copied!'">
+                        <i class="bi bi-clipboard"></i> Copy
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Share Invite -->
+        <div class="mt-3 p-3" style="background:#eff6ff;border-radius:10px;border:1.5px dashed var(--em-primary)">
+            <h6 class="fw-bold" style="color:var(--em-primary)"><i class="bi bi-share"></i> Share Invite</h6>
+            <p class="small mb-2" style="color:var(--em-text-secondary)">Share this code with friends so they can join your group</p>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-em-primary" onclick="navigator.share?.({title:'Join my ExamMagic group',text:'Join {{ group.name }} with code: {{ group.code }}'}).catch(()=>{})">
+                    <i class="bi bi-whatsapp"></i> Share
+                </button>
+                <button class="btn btn-sm btn-em-outline" onclick="navigator.clipboard.writeText('Join my ExamMagic AI study group {{ group.name }}! Code: {{ group.code }}')">
+                    <i class="bi bi-clipboard"></i> Copy Message
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Members -->
+    <h5 class="fw-bold mb-3"><i class="bi bi-people" style="color:var(--em-primary)"></i> Members</h5>
+    <div class="row g-3">
+        {% for m in members %}
+        {% if m %}
+        <div class="col-md-4 col-6">
+            <div class="em-card p-3 animate-in" style="animation-delay:{{ loop.index * 0.05 }}s">
+                <div class="d-flex align-items-center gap-3">
+                    <div style="width:42px;height:42px;border-radius:50%;background:{% if loop.index <= 3 %}var(--ziggy){% else %}var(--em-primary){% endif %};display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">
+                        {{ m.name[0] }}
+                    </div>
+                    <div>
+                        <h6 class="mb-0 fw-bold">{{ m.name }}</h6>
+                        <div class="d-flex gap-2 mt-1">
+                            <span class="badge-xp" style="font-size:0.7rem"><i class="bi bi-star-fill"></i> {{ m.xp }} XP</span>
+                            <span class="level-badge" style="font-size:0.7rem">{{ m.level_name }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

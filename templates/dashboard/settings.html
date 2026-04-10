@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Settings - ExamMagic AI{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+<div class="animate-in" style="max-width:600px">
+    <h3 class="fw-bold mb-4"><i class="bi bi-gear" style="color:var(--em-primary)"></i> Settings</h3>
+
+    <div class="em-card p-4">
+        <form method="POST">
+            <div class="mb-3">
+                <label class="form-label"><i class="bi bi-person"></i> Name</label>
+                <input type="text" name="name" class="form-control" value="{{ current_user.name }}" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label"><i class="bi bi-mortarboard"></i> Class Level</label>
+                <select name="class_level" class="form-select">
+                    <option value="10th" {% if current_user.class_level == '10th' %}selected{% endif %}>10th Standard</option>
+                    <option value="11th" {% if current_user.class_level == '11th' %}selected{% endif %}>11th Standard</option>
+                    <option value="12th" {% if current_user.class_level == '12th' %}selected{% endif %}>12th Standard</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label"><i class="bi bi-robot"></i> Preferred Wizard</label>
+                <div class="row g-2">
+                    {% set pref_bots = [
+                        ('maxwell', 'Maxwell', 'The Professor', '--maxwell'),
+                        ('ziggy', 'Ziggy', 'The Fun Friend', '--ziggy'),
+                        ('sage', 'Sage', 'The Wise Storyteller', '--sage')
+                    ] %}
+                    {% for key, name, title, color in pref_bots %}
+                    <div class="col-md-4">
+                        <label class="em-card p-3 d-flex align-items-center gap-2 mb-0" style="cursor:pointer;{% if current_user.preferred_bot == key %}border-color:var({{ color }});background:var({{ color }})10{% endif %}">
+                            <input type="radio" name="preferred_bot" value="{{ key }}" {% if current_user.preferred_bot == key %}checked{% endif %} class="form-check-input" style="margin:0">
+                            <div class="bot-avatar bot-avatar-{{ key }}" style="width:32px;height:32px;font-size:0.8rem">{{ name[0] }}</div>
+                            <div>
+                                <div class="fw-bold" style="font-size:0.85rem">{{ name }}</div>
+                                <div style="font-size:0.72rem;color:var(--em-text-secondary)">{{ title }}</div>
+                            </div>
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label"><i class="bi bi-sliders"></i> Default Difficulty</label>
+                <select name="difficulty_mode" class="form-select">
+                    <option value="easy" {% if current_user.difficulty_mode == 'easy' %}selected{% endif %}>Easy</option>
+                    <option value="standard" {% if current_user.difficulty_mode == 'standard' %}selected{% endif %}>Standard</option>
+                    <option value="advanced" {% if current_user.difficulty_mode == 'advanced' %}selected{% endif %}>Advanced</option>
+                    <option value="jee" {% if current_user.difficulty_mode == 'jee' %}selected{% endif %}>JEE Level</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-em-primary w-100"><i class="bi bi-check-lg"></i> Save Settings</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

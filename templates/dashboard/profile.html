@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Profile - ExamMagic AI{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block content %}
+<div class="animate-in">
+    <!-- Profile Header -->
+    <div class="em-card em-card-static p-4 mb-4" style="border-left:4px solid var(--em-primary)">
+        <div class="row align-items-center">
+            <div class="col-auto">
+                <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--em-primary),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;color:#fff">
+                    {{ current_user.name[0] }}
+                </div>
+            </div>
+            <div class="col">
+                <h4 class="fw-bold mb-1" style="color:var(--em-text)">{{ current_user.name }}</h4>
+                <p class="mb-2" style="color:var(--em-text-secondary)">{{ current_user.email }} | {{ current_user.class_level }}</p>
+                <div class="d-flex gap-2 flex-wrap">
+                    <span class="badge-xp"><i class="bi bi-star-fill"></i> {{ current_user.xp }} XP</span>
+                    <span class="level-badge">{{ current_user.level_name }}</span>
+                    {% if current_user.streak_days > 0 %}
+                    <span class="badge-streak"><i class="bi bi-fire"></i> {{ current_user.streak_days }} day streak</span>
+                    {% endif %}
+                </div>
+                <div class="progress progress-xp mt-2" style="max-width:250px">
+                    {% set xp_pct = ((current_user.xp / current_user.xp_for_next_level) * 100) if current_user.xp_for_next_level > 0 else 100 %}
+                    <div class="progress-bar" style="width:{{ xp_pct|round }}%"></div>
+                </div>
+                <small style="color:var(--em-text-secondary)">{{ current_user.xp_for_next_level - current_user.xp }} XP to next level</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        {% set pstat = [
+            ('bi-chat-dots-fill', 'Questions', current_user.total_questions, '#2563eb'),
+            ('bi-pencil-square', 'Exams', current_user.total_exams, '#f59e0b'),
+            ('bi-bullseye', 'Accuracy', current_user.accuracy|string + '%', '#10b981'),
+            ('bi-award-fill', 'Badges', badges|length, '#8b5cf6')
+        ] %}
+        {% for icon, label, val, color in pstat %}
+        <div class="col-md-3 col-6">
+            <div class="em-card p-3 text-center">
+                <i class="bi {{ icon }}" style="font-size:1.4rem;color:{{ color }}"></i>
+                <h5 class="fw-bold mb-0 mt-1">{{ val }}</h5>
+                <small style="color:var(--em-text-secondary)">{{ label }}</small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Badges -->
+    <h5 class="fw-bold mb-3"><i class="bi bi-award" style="color:var(--ziggy)"></i> Badges</h5>
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        {% for b in badges %}
+        <div class="em-card p-3 text-center" style="min-width:100px">
+            <i class="bi bi-trophy-fill" style="font-size:1.4rem;color:var(--ziggy)"></i>
+            <small class="d-block mt-1 fw-semibold">{{ b.badge.name }}</small>
+            <small style="color:var(--em-text-secondary);font-size:0.7rem">{{ b.earned_at.strftime('%d %b') }}</small>
+        </div>
+        {% else %}
+        <p style="color:var(--em-text-secondary)">No badges yet. Keep studying!</p>
+        {% endfor %}
+    </div>
+
+    <!-- Subject Stats -->
+    <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart" style="color:var(--sage)"></i> Subject Performance</h5>
+    <div class="row g-3 mb-4">
+        {% for s in subject_stats %}
+        <div class="col-md-4">
+            <div class="em-card p-3">
+                <h6 class="fw-bold mb-2" style="color:var(--em-text)">{{ s.name }}</h6>
+                <div class="d-flex justify-content-between small mb-1" style="color:var(--em-text-secondary)">
+                    <span>Exams: {{ s.exams }}</span>
+                    <span>Avg: {{ s.avg_score }}%</span>
+                </div>
+                <div class="progress progress-xp">
+                    <div class="progress-bar" style="width:{{ s.avg_score }}%"></div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12"><p style="color:var(--em-text-secondary)">Take exams to see your subject-wise performance.</p></div>
+        {% endfor %}
+    </div>
+
+    <!-- Exam History -->
+    <h5 class="fw-bold mb-3"><i class="bi bi-clock-history" style="color:var(--em-primary)"></i> Recent Exams</h5>
+    <div class="em-card p-3">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead><tr><th>Subject</th><th>Chapter</th><th>Score</th><th>XP</th><th>Date</th></tr></thead>
+                <tbody>
+                {% for e in exams %}
+                <tr>
+                    <td class="fw-semibold">{{ e.subject_rel.name if e.subject_rel else '-' }}</td>
+                    <td>{{ e.chapter.name if e.chapter else 'Mixed' }}</td>
+                    <td><span class="badge rounded-pill {% if e.score >= 90 %}bg-success{% elif e.score >= 60 %}text-bg-warning{% else %}bg-danger{% endif %}">{{ e.score }}%</span></td>
+                    <td><span class="badge-xp" style="font-size:0.7rem">+{{ e.xp_earned }}</span></td>
+                    <td style="color:var(--em-text-secondary)">{{ e.created_at.strftime('%d %b %Y') }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center" style="color:var(--em-text-secondary)">No exams yet</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

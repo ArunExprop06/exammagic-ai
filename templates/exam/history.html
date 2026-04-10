@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Exam History - ExamMagic AI{% endblock %}
+{% block page_title %}Exam History{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4 animate-in"><i class="bi bi-clock-history" style="color:var(--em-primary)"></i> Exam History</h3>
+
+<div class="em-card p-4 animate-in">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>#</th><th>Subject</th><th>Chapter</th><th>Difficulty</th><th>Score</th>
+                    <th>Correct</th><th>XP</th><th>Time</th><th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for e in results %}
+            <tr class="animate-in" style="animation-delay:{{ loop.index * 0.03 }}s">
+                <td>{{ loop.index }}</td>
+                <td class="fw-semibold">{{ e.subject_rel.name if e.subject_rel else '-' }}</td>
+                <td>{{ e.chapter.name if e.chapter else 'Mixed' }}</td>
+                <td>
+                    <span class="badge rounded-pill {% if e.difficulty == 'easy' %}bg-success{% elif e.difficulty == 'standard' %}text-bg-primary{% elif e.difficulty == 'advanced' %}text-bg-warning{% else %}bg-danger{% endif %}">
+                        {{ e.difficulty }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge rounded-pill {% if e.score >= 90 %}bg-success{% elif e.score >= 60 %}text-bg-warning{% else %}bg-danger{% endif %} px-3">
+                        {{ e.score }}%
+                    </span>
+                </td>
+                <td>{{ e.correct }}/{{ e.total_questions }}</td>
+                <td><span class="badge-xp" style="font-size:0.72rem">+{{ e.xp_earned }}</span></td>
+                <td style="color:var(--em-text-secondary)">{{ (e.time_taken // 60) }}m {{ e.time_taken % 60 }}s</td>
+                <td style="color:var(--em-text-secondary)">{{ e.created_at.strftime('%d %b %Y') }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="text-center py-5" style="color:var(--em-text-secondary)">
+                <i class="bi bi-pencil-square" style="font-size:2rem;display:block;margin-bottom:8px"></i>
+                No exams yet. <a href="/exam" style="color:var(--em-primary);font-weight:600">Take your first exam!</a>
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

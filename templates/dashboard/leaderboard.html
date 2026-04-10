@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Leaderboard - ExamMagic AI{% endblock %}
+{% block page_title %}Leaderboard{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4 animate-in"><i class="bi bi-trophy" style="color:var(--ziggy)"></i> Leaderboard</h3>
+
+<!-- Top 3 Podium -->
+{% if students|length >= 3 %}
+<div class="row g-3 mb-4 justify-content-center">
+    <!-- 2nd place -->
+    <div class="col-md-3 col-4 text-center animate-in" style="animation-delay:0.1s;align-self:flex-end">
+        <div class="em-card p-3">
+            <div class="leaderboard-rank rank-2 mx-auto mb-2">2</div>
+            <h6 class="fw-bold mb-1">{{ students[1].name }}</h6>
+            <span class="badge-xp"><i class="bi bi-star-fill"></i> {{ students[1].xp }}</span>
+            <div class="mt-1"><span class="level-badge" style="font-size:0.7rem">{{ students[1].level_name }}</span></div>
+        </div>
+    </div>
+    <!-- 1st place -->
+    <div class="col-md-3 col-4 text-center animate-in">
+        <div class="em-card p-4" style="border:2px solid var(--ziggy)">
+            <i class="bi bi-trophy-fill" style="font-size:2rem;color:var(--ziggy)"></i>
+            <div class="leaderboard-rank rank-1 mx-auto my-2" style="width:40px;height:40px;font-size:1.1rem">1</div>
+            <h5 class="fw-bold mb-1">{{ students[0].name }}</h5>
+            <span class="badge-xp"><i class="bi bi-star-fill"></i> {{ students[0].xp }}</span>
+            <div class="mt-1"><span class="level-badge" style="font-size:0.7rem">{{ students[0].level_name }}</span></div>
+        </div>
+    </div>
+    <!-- 3rd place -->
+    <div class="col-md-3 col-4 text-center animate-in" style="animation-delay:0.2s;align-self:flex-end">
+        <div class="em-card p-3">
+            <div class="leaderboard-rank rank-3 mx-auto mb-2">3</div>
+            <h6 class="fw-bold mb-1">{{ students[2].name }}</h6>
+            <span class="badge-xp"><i class="bi bi-star-fill"></i> {{ students[2].xp }}</span>
+            <div class="mt-1"><span class="level-badge" style="font-size:0.7rem">{{ students[2].level_name }}</span></div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Full Table -->
+<div class="em-card p-4 animate-in">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Rank</th><th>Student</th><th>Level</th><th>Streak</th><th>Accuracy</th><th>XP</th></tr></thead>
+            <tbody>
+            {% for u in students %}
+            <tr {% if u.id == current_user.id %}style="background:var(--em-primary-light)"{% endif %}>
+                <td>
+                    {% if loop.index == 1 %}<span class="leaderboard-rank rank-1">1</span>
+                    {% elif loop.index == 2 %}<span class="leaderboard-rank rank-2">2</span>
+                    {% elif loop.index == 3 %}<span class="leaderboard-rank rank-3">3</span>
+                    {% else %}<span class="leaderboard-rank" style="background:#e2e8f0;color:#64748b">{{ loop.index }}</span>
+                    {% endif %}
+                </td>
+                <td class="fw-semibold">
+                    {{ u.name }}
+                    {% if u.id == current_user.id %}<span class="badge rounded-pill" style="background:var(--em-primary);color:#fff;font-size:0.7rem">You</span>{% endif %}
+                </td>
+                <td><span class="level-badge" style="font-size:0.7rem">{{ u.level_name }}</span></td>
+                <td>
+                    {% if u.streak_days > 0 %}
+                    <span class="badge-streak" style="font-size:0.7rem"><i class="bi bi-fire"></i> {{ u.streak_days }}d</span>
+                    {% else %}<span style="color:var(--em-text-secondary)">-</span>{% endif %}
+                </td>
+                <td>{{ u.accuracy }}%</td>
+                <td><span class="badge-xp"><i class="bi bi-star-fill"></i> {{ u.xp }}</span></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

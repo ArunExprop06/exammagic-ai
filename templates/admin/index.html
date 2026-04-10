@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard - ExamMagic AI{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4 animate-in"><i class="bi bi-speedometer2" style="color:var(--em-primary)"></i> Admin Dashboard</h3>
+
+<!-- Stats Cards -->
+<div class="row g-3 mb-4">
+    {% set stats_list = [
+        ('bi-people-fill', 'Students', stats.total_students, '#2563eb'),
+        ('bi-question-circle-fill', 'Questions', stats.total_questions, '#f59e0b'),
+        ('bi-pencil-square', 'Exams Taken', stats.total_exams, '#10b981'),
+        ('bi-people', 'Groups', stats.total_groups, '#8b5cf6'),
+        ('bi-award-fill', 'Certificates', stats.total_certificates, '#ec4899'),
+        ('bi-activity', 'Active Today', stats.today_active, '#06b6d4')
+    ] %}
+    {% for icon, label, val, color in stats_list %}
+    <div class="col-md-2 col-4">
+        <div class="em-card p-3 text-center animate-in" style="animation-delay:{{ loop.index * 0.05 }}s;border-top:3px solid {{ color }}">
+            <i class="bi {{ icon }}" style="font-size:1.6rem;color:{{ color }}"></i>
+            <h4 class="fw-bold mb-0 mt-1">{{ val }}</h4>
+            <small style="color:var(--em-text-secondary)">{{ label }}</small>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Subscription Breakdown -->
+<div class="em-card p-4 mb-4 animate-in">
+    <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart" style="color:var(--ziggy)"></i> Subscriptions</h5>
+    <div class="row g-3">
+        {% set subs = [
+            ('Free', stats.free_users, 'secondary'),
+            ('Silver', stats.silver_users, 'light'),
+            ('Gold', stats.gold_users, 'warning'),
+            ('Diamond', stats.diamond_users, 'info')
+        ] %}
+        {% for name, count, color in subs %}
+        <div class="col-md-3 col-6">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-{{ color }} px-3 py-2">{{ name }}</span>
+                <h5 class="mb-0 fw-bold">{{ count }}</h5>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Recent Students -->
+    <div class="col-md-6">
+        <div class="em-card p-4 animate-in">
+            <h5 class="fw-bold mb-3"><i class="bi bi-person-plus" style="color:var(--sage)"></i> Recent Students</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>Name</th><th>Class</th><th>XP</th><th>Joined</th></tr></thead>
+                    <tbody>
+                    {% for u in recent_students %}
+                    <tr>
+                        <td class="fw-semibold">{{ u.name }}</td>
+                        <td><span class="badge rounded-pill" style="background:var(--em-primary-light);color:var(--em-primary)">{{ u.class_level }}</span></td>
+                        <td><span class="badge-xp" style="font-size:0.7rem">{{ u.xp }}</span></td>
+                        <td style="color:var(--em-text-secondary)">{{ u.created_at.strftime('%d %b') }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <a href="/admin/students" class="btn btn-em-outline btn-sm w-100 mt-2">View All Students</a>
+        </div>
+    </div>
+
+    <!-- Top Students -->
+    <div class="col-md-6">
+        <div class="em-card p-4 animate-in" style="animation-delay:0.1s">
+            <h5 class="fw-bold mb-3"><i class="bi bi-trophy" style="color:var(--ziggy)"></i> Top Students</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>#</th><th>Name</th><th>Level</th><th>XP</th></tr></thead>
+                    <tbody>
+                    {% for u in top_students %}
+                    <tr>
+                        <td>
+                            {% if loop.index == 1 %}<span class="leaderboard-rank rank-1">1</span>
+                            {% elif loop.index == 2 %}<span class="leaderboard-rank rank-2">2</span>
+                            {% elif loop.index == 3 %}<span class="leaderboard-rank rank-3">3</span>
+                            {% else %}{{ loop.index }}{% endif %}
+                        </td>
+                        <td class="fw-semibold">{{ u.name }}</td>
+                        <td><span class="level-badge" style="font-size:0.7rem">{{ u.level_name }}</span></td>
+                        <td><span class="badge-xp" style="font-size:0.7rem">{{ u.xp }}</span></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Exams -->
+<div class="em-card p-4 mt-4 animate-in">
+    <h5 class="fw-bold mb-3"><i class="bi bi-clipboard-data" style="color:var(--em-primary)"></i> Recent Exams</h5>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Student</th><th>Subject</th><th>Score</th><th>XP</th><th>Date</th></tr></thead>
+            <tbody>
+            {% for e in recent_exams %}
+            <tr>
+                <td class="fw-semibold">{{ e.user.name if e.user else '-' }}</td>
+                <td>{{ e.subject_rel.name if e.subject_rel else '-' }}</td>
+                <td><span class="badge rounded-pill {% if e.score >= 90 %}bg-success{% elif e.score >= 60 %}text-bg-warning{% else %}bg-danger{% endif %}">{{ e.score }}%</span></td>
+                <td><span class="badge-xp" style="font-size:0.7rem">+{{ e.xp_earned }}</span></td>
+                <td style="color:var(--em-text-secondary)">{{ e.created_at.strftime('%d %b %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

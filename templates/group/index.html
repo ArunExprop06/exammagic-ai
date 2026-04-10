@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Study Groups - ExamMagic AI{% endblock %}
+{% block page_title %}Study Groups{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4 animate-in"><i class="bi bi-people" style="color:var(--em-primary)"></i> Study Groups</h3>
+
+<div class="row g-4 mb-4">
+    <!-- Create Group -->
+    <div class="col-md-6">
+        <div class="em-card p-4 animate-in">
+            <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle" style="color:var(--sage)"></i> Create Group</h5>
+            <form method="POST" action="/groups/create">
+                <div class="mb-3">
+                    <label class="form-label">Group Name</label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g. Physics Legends" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Subject</label>
+                    <select name="subject_id" class="form-select" required>
+                        <option value="">Choose subject</option>
+                        {% for s in subjects %}
+                        <option value="{{ s.id }}">{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-em-primary w-100"><i class="bi bi-plus-lg"></i> Create Group</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Join Group -->
+    <div class="col-md-6">
+        <div class="em-card p-4 animate-in" style="animation-delay:0.1s">
+            <h5 class="fw-bold mb-3"><i class="bi bi-box-arrow-in-right" style="color:var(--ziggy)"></i> Join Group</h5>
+            <form method="POST" action="/groups/join">
+                <div class="mb-3">
+                    <label class="form-label">Group Code</label>
+                    <input type="text" name="code" class="form-control form-control-lg text-center fw-bold" placeholder="Enter group code" required style="letter-spacing:4px">
+                </div>
+                <button type="submit" class="btn btn-em-outline w-100"><i class="bi bi-box-arrow-in-right"></i> Join Group</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- My Groups -->
+<h5 class="fw-bold mb-3"><i class="bi bi-collection" style="color:var(--em-primary)"></i> My Groups</h5>
+<div class="row g-3">
+    {% for g in groups %}
+    <div class="col-md-4">
+        <a href="/groups/{{ g.id }}" class="text-decoration-none">
+            <div class="em-card p-3 animate-in" style="animation-delay:{{ loop.index * 0.05 }}s;cursor:pointer;border-left:4px solid var(--em-primary)">
+                <div class="d-flex align-items-center gap-3 mb-2">
+                    <div class="subject-icon" style="background:var(--em-primary-light);color:var(--em-primary)">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 fw-bold" style="color:var(--em-text)">{{ g.name }}</h6>
+                        <small style="color:var(--em-text-secondary)">{{ g.subject.name if g.subject else 'General' }}</small>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <small style="color:var(--em-text-secondary)"><i class="bi bi-people"></i> {{ g.members|length }} members</small>
+                    <small><code style="color:var(--em-primary)">{{ g.code }}</code></small>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="em-card p-5 text-center" style="color:var(--em-text-secondary)">
+            <i class="bi bi-people" style="font-size:2.5rem;display:block;margin-bottom:8px"></i>
+            <p class="mb-0">No groups yet. Create or join one!</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

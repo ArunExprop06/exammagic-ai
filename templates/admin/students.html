@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Students - Admin - ExamMagic AI{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4 animate-in"><i class="bi bi-people" style="color:var(--em-primary)"></i> Students</h3>
+
+<div class="em-card p-4 animate-in">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>#</th><th>Name</th><th>Email</th><th>Class</th><th>Level</th>
+                    <th>XP</th><th>Streak</th><th>Exams</th><th>Subscription</th><th>Joined</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for u in students %}
+            <tr class="animate-in" style="animation-delay:{{ loop.index * 0.02 }}s">
+                <td>{{ loop.index }}</td>
+                <td class="fw-semibold">{{ u.name }}</td>
+                <td style="color:var(--em-text-secondary)">{{ u.email }}</td>
+                <td><span class="badge rounded-pill" style="background:var(--em-primary-light);color:var(--em-primary)">{{ u.class_level }}</span></td>
+                <td><span class="level-badge" style="font-size:0.7rem">{{ u.level_name }}</span></td>
+                <td><span class="badge-xp" style="font-size:0.7rem"><i class="bi bi-star-fill"></i> {{ u.xp }}</span></td>
+                <td>
+                    {% if u.streak_days > 0 %}
+                    <span class="badge-streak" style="font-size:0.7rem"><i class="bi bi-fire"></i> {{ u.streak_days }}d</span>
+                    {% else %}<span style="color:var(--em-text-secondary)">-</span>{% endif %}
+                </td>
+                <td>{{ u.total_exams }}</td>
+                <td>
+                    <span class="badge rounded-pill {% if u.subscription == 'diamond' %}text-bg-info{% elif u.subscription == 'gold' %}text-bg-warning{% elif u.subscription == 'silver' %}text-bg-light{% else %}bg-secondary{% endif %}">
+                        {{ u.subscription }}
+                    </span>
+                </td>
+                <td style="color:var(--em-text-secondary)">{{ u.created_at.strftime('%d %b %Y') }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="10" class="text-center py-4" style="color:var(--em-text-secondary)">No students yet</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

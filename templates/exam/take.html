@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% block title %}Exam - {{ subject.name if subject else 'Exam' }} - ExamMagic AI{% endblock %}
+{% block page_title %}Exam{% endblock %}
+{% block extra_css_inline %}
+    .exam-header {
+        position: sticky; top: 56px; z-index: 10;
+        background: var(--em-card-bg); border-radius: 12px; padding: 12px 20px;
+        border: 1px solid var(--em-border); box-shadow: var(--em-card-shadow);
+    }
+    .timer { font-family: 'SF Mono', 'Consolas', monospace; font-size: 1.2rem; color: var(--em-primary); font-weight: 700; }
+    .option-btn {
+        display: block; width: 100%; text-align: left;
+        padding: 14px 20px; margin-bottom: 10px;
+        border: 2px solid var(--em-border); border-radius: 12px;
+        background: var(--em-card-bg); color: var(--em-text); cursor: pointer;
+        transition: all 0.15s; font-size: 0.95rem;
+    }
+    .option-btn:hover { border-color: var(--em-primary); background: rgba(37,99,235,0.1); }
+    .option-btn.selected { border-color: var(--em-primary); background: var(--em-primary-light); color: var(--em-primary); font-weight: 600; }
+    .option-btn.correct { border-color: #10b981; background: rgba(16,185,129,0.15); color: #10b981; }
+    .option-btn.wrong { border-color: #ef4444; background: rgba(239,68,68,0.15); color: #ef4444; }
+    .q-dot {
+        width: 30px; height: 30px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 0.75rem; font-weight: 600;
+        border: 2px solid var(--em-border); cursor: pointer;
+        transition: 0.2s; margin: 2px; background: var(--em-card-bg); color: var(--em-text);
+    }
+    .q-dot.answered { background: var(--em-primary); border-color: var(--em-primary); color: #fff; }
+    .q-dot.current { border-color: var(--ziggy); box-shadow: 0 0 0 3px rgba(245,158,11,0.3); }
+    .result-card { border-radius: 16px; }
+    .score-circle {
+        width: 120px; height: 120px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 16px; font-size: 2rem; font-weight: 800;
+        border: 6px solid; position: relative;
+    }
+    .confetti-piece { position: fixed; width: 10px; height: 10px; top: -10px; border-radius: 2px; z-index: 9999; pointer-events: none; }
+    @keyframes confettiFall { 0% { top: -10px; opacity: 1; } 100% { top: 110vh; opacity: 0; } }
+{% endblock %}
+{% block content %}
+<div id="examView">
+    <!-- Exam Header -->
+    <div class="exam-header d-flex align-items-center justify-content-between mb-4 animate-in">
+        <div class="d-flex align-items-center gap-3">
+            <span class="fw-bold">{{ subject.name if subject else 'Mixed' }}</span>
+            {% if chapter %}<span style="color:var(--em-text-secondary)">/ {{ chapter.name }}</span>{% endif %}
+            <span class="badge rounded-pill" style="background:var(--em-primary-light);color:var(--em-primary)">{{ difficulty }}</span>
+        </div>
+        <div class="d-flex align-items-center gap-4">
+            <div class="timer"><i class="bi bi-clock"></i> <span id="timer">00:00</span></div>
+            <div class="fw-bold" id="qCounter" style="color:var(--em-text)">Q 1/{{ questions|length }}</div>
+        </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress progress-xp mb-4" style="height:6px">
+        <div class="progress-bar" id="progressBar" style="width:0%"></div>
+    </div>
+
+    <!-- Question dots -->
+    <div class="mb-3 text-center" id="qNav">
+        {% for q in questions %}
+        <span class="q-dot {% if loop.index0 == 0 %}current{% endif %}" onclick="goToQ({{ loop.index0 }})">{{ loop.index }}</span>
+        {% endfor %}
+    </div>
+
+    <!-- Question Card -->
+    <div class="em-card em-card-static p-4 mb-4" id="questionArea">
+        <h5 class="fw-bold mb-4" id="qText" style="color:var(--em-text);line-height:1.6"></h5>
+        <div id="optionsArea"></div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="d-flex justify-content-between">
+        <div>
+            <button class="btn btn-em-outline me-2" id="prevBtn" onclick="navigate(-1)" disabled><i class="bi bi-arrow-left"></i> Previous</button>
+            <button class="btn btn-em-outline" id="skipBtn" onclick="navigate(1)">Skip <i class="bi bi-skip-forward"></i></button>
+        </div>
+        <div>
+            <button class="btn btn-em-outline me-2" id="nextBtn" onclick="navigate(1)">Next <i class="bi bi-arrow-right"></i></button>
+            <button class="btn btn-em-primary px-4" id="submitBtn" onclick="submitExam()" style="display:none">
+                <i class="bi bi-check-circle"></i> Submit Exam
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Results (hidden) -->
+<div id="resultsView" style="display:none"></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const questions = {{ questions|tojson }};
+const total = questions.length;
+const subjectId = '{{ subject.id if subject else "" }}';
+const chapterId = '{{ chapter.id if chapter else "" }}';
+const difficulty = '{{ difficulty }}';
+const botName = '{{ bot_name }}';
+let current = 0;
+let answers = {};
+let seconds = 0;
+let timerInterval;
+
+timerInterval = setInterval(() => {
+    seconds++;
+    const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const s = String(seconds % 60).padStart(2, '0');
+    document.getElementById('timer').textContent = m + ':' + s;
+}, 1000);
+
+function renderQ() {
+    const q = questions[current];
+    document.getElementById('qText').textContent = 'Q' + (current+1) + '. ' + q.text;
+    document.getElementById('qCounter').textContent = 'Q ' + (current+1) + '/' + total;
+    const opts = ['A','B','C','D'];
+    const keys = ['option_a','option_b','option_c','option_d'];
+    let html = '';
+    opts.forEach((o,i) => {
+        const sel = answers[q.id] === o ? 'selected' : '';
+        html += `<button class="option-btn ${sel}" onclick="selectAnswer('${q.id}','${o}',this)">${o}. ${q[keys[i]]}</button>`;
+    });
+    document.getElementById('optionsArea').innerHTML = html;
+    document.querySelectorAll('.q-dot').forEach((d,i) => {
+        d.classList.toggle('current', i === current);
+        d.classList.toggle('answered', !!answers[questions[i].id]);
+    });
+    document.getElementById('prevBtn').disabled = current === 0;
+    const isLast = current === total - 1;
+    document.getElementById('nextBtn').style.display = isLast ? 'none' : '';
+    document.getElementById('skipBtn').style.display = isLast ? 'none' : '';
+    document.getElementById('submitBtn').style.display = 'inline-block';
+    const answered = Object.keys(answers).length;
+    document.getElementById('progressBar').style.width = (answered / total * 100) + '%';
+}
+
+function selectAnswer(qid, opt, btn) {
+    answers[qid] = opt;
+    document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.querySelectorAll('.q-dot').forEach((d,i) => {
+        d.classList.toggle('answered', !!answers[questions[i].id]);
+    });
+    document.getElementById('progressBar').style.width = (Object.keys(answers).length / total * 100) + '%';
+}
+
+function navigate(dir) { current = Math.max(0, Math.min(total-1, current+dir)); renderQ(); }
+function goToQ(idx) { current = idx; renderQ(); }
+
+async function submitExam() {
+    const unanswered = total - Object.keys(answers).length;
+    if (unanswered > 0 && !confirm('You have ' + unanswered + ' unanswered question(s). Submit anyway?')) return;
+    clearInterval(timerInterval);
+    const res = await fetch('/exam/submit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ answers, time_taken: seconds, subject_id: subjectId, chapter_id: chapterId, difficulty, bot: botName })
+    });
+    const data = await res.json();
+    showResults(data);
+}
+
+function showResults(data) {
+    document.getElementById('examView').style.display = 'none';
+    const rv = document.getElementById('resultsView');
+    rv.style.display = 'block';
+
+    const pct = data.score;
+    const borderColor = pct >= 70 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444';
+    const msg = pct >= 90 ? 'Outstanding!' : pct >= 70 ? 'Great job!' : pct >= 50 ? 'Good effort!' : 'Keep practicing!';
+    const mins = Math.floor(seconds/60);
+    const secs = seconds % 60;
+
+    let html = `
+    <div class="em-card result-card p-4 text-center mb-4 animate-in" style="border-top:4px solid ${borderColor}">
+        <div class="score-circle" style="border-color:${borderColor};color:${borderColor}">${pct}%</div>
+        <h2 class="fw-bold">${msg}</h2>
+        <p style="color:var(--em-text-secondary)">Correct: ${data.correct}/${data.total} | Time: ${mins}m ${secs}s</p>
+        <div class="d-flex justify-content-center gap-3 mt-2 flex-wrap">
+            <span class="badge-xp"><i class="bi bi-star-fill"></i> +${data.xp_earned} XP</span>
+            ${(data.badges_earned || []).map(b => '<span class="badge rounded-pill" style="background:rgba(245,158,11,0.15);color:#f59e0b;padding:4px 12px"><i class="bi bi-award"></i> ' + b.name + '</span>').join('')}
+        </div>
+        ${data.celebration ? '<p class="mt-3 fst-italic" style="color:var(--em-text-secondary)">' + data.celebration + '</p>' : ''}
+    </div>
+    <h5 class="fw-bold mb-3">Question Review</h5>`;
+
+    (data.results || []).forEach((r, i) => {
+        const isC = r.is_correct;
+        html += `
+        <div class="em-card em-card-static p-3 mb-3 animate-in" style="animation-delay:${i*0.04}s;border-left:4px solid ${isC ? '#10b981' : '#ef4444'}">
+            <div class="d-flex justify-content-between mb-2 flex-wrap gap-2">
+                <strong style="color:var(--em-text)">Q${i+1}. ${r.question}</strong>
+                <span class="badge rounded-pill ${isC ? 'bg-success' : 'bg-danger'}">${isC ? 'Correct' : 'Wrong'}</span>
+            </div>
+            <p class="mb-1" style="color:var(--em-text-secondary);font-size:0.88rem">
+                Your answer: <strong>${r.student_answer || 'Skipped'}</strong> | Correct: <strong>${r.correct_answer}</strong>
+            </p>
+            ${r.explanation ? '<div class="mt-2 p-2" style="background:var(--em-card-bg);border-radius:8px"><small style="color:var(--em-text)">' + r.explanation + '</small></div>' : ''}
+            ${r.bot_explanation ? '<div class="mt-1 p-2" style="background:rgba(37,99,235,0.1);border-radius:8px"><small style="color:var(--em-primary-dark)">' + marked.parse(r.bot_explanation) + '</small></div>' : ''}
+        </div>`;
+    });
+
+    html += `
+    <div class="d-flex gap-3 mt-4">
+        <a href="/exam" class="btn btn-em-primary"><i class="bi bi-arrow-repeat"></i> Take Another Exam</a>
+        <a href="/" class="btn btn-em-outline"><i class="bi bi-house"></i> Dashboard</a>
+    </div>`;
+
+    rv.innerHTML = html;
+    if (pct >= 90) launchConfetti();
+}
+
+function launchConfetti() {
+    const colors = ['#f59e0b','#2563eb','#10b981','#ef4444','#8b5cf6','#ec4899'];
+    for (let i = 0; i < 80; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random()*100 + 'vw';
+        el.style.background = colors[Math.floor(Math.random()*colors.length)];
+        el.style.width = (Math.random()*8+5) + 'px';
+        el.style.height = (Math.random()*8+5) + 'px';
+        el.style.animation = 'confettiFall ' + (Math.random()*2+2) + 's ease-out ' + (Math.random()*0.5) + 's forwards';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 4000);
+    }
+}
+
+renderQ();
+</script>
+{% endblock %}
